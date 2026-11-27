@@ -5,51 +5,185 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Habitaciones en París</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link rel="preconnect" href="https://drive.google.com">
+<link rel="preconnect" href="https://lh3.googleusercontent.com">
+<link rel="preload" as="image" href="fotos_test/fondo.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
-:root{--crema:#f5ecdc;--marron:#7a5230;--negro:#161210}
+/* Estética del CV: Inter, azul marino #1B2A4A, acento #3B82F6, celeste #f0f7ff */
+:root{--navy:#1B2A4A;--azul:#3B82F6;--gris:#445372;--celeste:#f0f7ff;--borde:#e8ecf3}
 *{box-sizing:border-box;margin:0}
-body{background:var(--crema);color:var(--negro);font:15px/1.5 system-ui,sans-serif}
-header{background:var(--negro);color:var(--crema);padding:28px 20px;text-align:center;font:30px Georgia,serif}
+body{background:#eef5fc;color:#333;font:14px/1.55 Inter,sans-serif}
+#fondo{position:fixed;inset:0;z-index:0;background:url(fotos_test/fondo.jpg) center/cover;opacity:.35}
+header,main{position:relative;z-index:1}
+header{padding:34px 20px 10px;text-align:center}
+header small{display:block;font-size:10px;letter-spacing:3px;color:#8a93a6;text-transform:uppercase}
+header h1{font-size:34px;font-weight:800;color:var(--navy);letter-spacing:-.5px;line-height:1.1;margin-top:4px}
+header h1:after{content:'';display:block;width:64px;margin:10px auto 0;border-bottom:2.5px solid var(--azul)}
 main{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:22px;max-width:1100px;margin:auto;padding:22px}
-article{background:#fffaf0;border:1px solid #d9c8ab;border-radius:14px;overflow:hidden;cursor:pointer}
-.fotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;aspect-ratio:4/3;background:#d9c8ab;scrollbar-width:none}
+article{background:#fff;border:1px solid var(--borde);border-radius:8px;overflow:hidden;cursor:pointer;box-shadow:0 2px 8px rgba(27,42,74,.12);transition:box-shadow .2s}
+article:hover{box-shadow:0 6px 18px rgba(27,42,74,.2)}
+.fotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;aspect-ratio:4/3;background:#c8d4e8;scrollbar-width:none}
 .fotos img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
 .marco{position:relative}
-.marco button{position:absolute;top:50%;translate:0 -50%;border:0;border-radius:50%;width:32px;height:32px;background:#161210aa;color:var(--crema);font-size:20px;cursor:pointer}
+.marco button{position:absolute;top:50%;translate:0 -50%;border:0;border-radius:50%;width:32px;height:32px;background:#1B2A4Abb;color:#fff;font-size:20px;cursor:pointer}
 .marco .a{left:8px}.marco .s{right:8px}
-.info{padding:14px 16px}
-.big{display:flex;justify-content:space-between;font:bold 24px Georgia,serif}
-.big b{color:var(--marron)}
-.quien{display:flex;align-items:center;gap:8px;margin-top:8px}
-.quien img{width:24px;border-radius:3px}
-dialog{border:0;border-radius:14px;padding:0;width:min(640px,94vw);max-height:92vh;margin:auto;background:#fffaf0}
-dialog::backdrop{background:#161210cc}
+.info{padding:14px 16px;border-top:3px solid var(--celeste)}
+.big{display:flex;justify-content:space-between;align-items:baseline;font-size:20px;font-weight:700;color:var(--navy)}
+.big b{color:var(--azul);font-weight:800}
+.info>div:nth-child(2){font-size:12px;font-weight:500;color:#003790}
+.quien{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#444}
+.quien img{width:20px;border-radius:2px}
+dialog{border:0;border-radius:8px;padding:0;width:min(640px,94vw);max-height:92vh;margin:auto;background:#fff}
+dialog::backdrop{background:#1B2A4Acc}
+dialog h2{font-size:15px;font-weight:700;color:var(--gris);margin-top:14px;padding-bottom:3px;border-bottom:2.5px solid var(--azul);display:inline-block}
 #x{position:absolute;right:10px;top:10px;z-index:1000}
-#x,.tel{background:var(--marron);color:var(--crema);border:0;border-radius:8px;padding:8px 14px;cursor:pointer;text-decoration:none}
-.desc{white-space:pre-line;margin:12px 0}
-#mapa{height:260px;margin-top:14px;border-radius:10px}
+#x,.tel{background:var(--azul);color:#fff;border:0;border-radius:5px;padding:8px 14px;cursor:pointer;text-decoration:none;font:600 12px Inter,sans-serif}
+#x:hover,.tel:hover{background:#2563EB}
+.desc{white-space:pre-line;margin:12px 0;color:#333}
+.slide-mapa{flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;background:#c8d4e8;position:relative;z-index:0}
+/* zoom chiquito en los mapas de las tarjetas */
+article .leaflet-control-zoom{margin:6px 0 0 6px!important;border:0!important;box-shadow:0 1px 4px rgba(27,42,74,.3)}
+article .leaflet-control-zoom a{width:22px!important;height:22px!important;line-height:22px!important;font-size:14px!important;color:var(--navy)}
+/* Filtros */
+#filtros{position:sticky;top:0;z-index:2;max-width:1100px;margin:10px auto 0;padding:0 22px}
+#filtros form{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border:1px solid var(--borde);border-radius:8px;padding:12px 16px;box-shadow:0 2px 8px rgba(27,42,74,.12)}
+#filtros label{display:flex;flex-direction:column;gap:3px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gris)}
+#filtros select,#filtros input:not([type=radio]){font:500 13px Inter,sans-serif;color:var(--navy);border:1px solid #cfd8e8;border-radius:5px;padding:6px 8px;background:#fff;height:32px}
+#filtros select{min-width:120px}
+#filtros input[name=barrio]{width:210px}
+#filtros select:focus,#filtros input:focus{outline:2px solid var(--azul);outline-offset:-1px}
+#filtros .grupo{display:flex;flex-direction:column;gap:3px}
+#filtros .grupo>span{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gris)}
+#filtros .fila{display:flex;align-items:center;gap:6px;font-size:12px;color:#888}
+/* selector segmentado de estadía */
+.seg{display:inline-flex;border:1px solid #cfd8e8;border-radius:5px;overflow:hidden;height:32px}
+.seg label{flex-direction:row!important;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label span{display:flex;align-items:center;padding:0 12px;height:100%;font:500 13px Inter,sans-serif;letter-spacing:0;text-transform:none;color:var(--navy);border-left:1px solid #cfd8e8}
+.seg label:first-child span{border-left:0}
+.seg input:checked+span{background:var(--azul);color:#fff}
+.seg input:focus-visible+span{outline:2px solid var(--navy);outline-offset:-2px}
+#fechas[hidden]{display:none}
+#fechas input{width:140px}
+/* precio: una línea con dos bolitas */
+.rango{position:relative;width:210px;height:22px;margin-top:18px;--a:0%;--b:100%}
+/* histograma sutil de precios, encima de la línea */
+.histo{position:absolute;left:8px;right:8px;bottom:12px;height:18px;display:flex;align-items:flex-end;gap:1px;pointer-events:none}
+.histo i{flex:1;background:#c8d4e8;border-radius:1px 1px 0 0;min-height:0}
+.histo i.on{background:#93b4f3}
+.rango:before{content:'';position:absolute;left:0;right:0;top:9px;height:4px;border-radius:2px;
+  background:linear-gradient(90deg,#d6deeb var(--a),var(--azul) var(--a),var(--azul) var(--b),#d6deeb var(--b))}
+#filtros .rango input{position:absolute;inset:0;width:100%;height:22px;margin:0;padding:0;border:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.rango input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--azul);box-shadow:0 1px 3px rgba(27,42,74,.3);cursor:grab}
+.rango input::-moz-range-thumb{pointer-events:auto;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--azul);cursor:grab}
+#filtros .rango input:focus{outline:none}
+.rango input:focus-visible::-webkit-slider-thumb{outline:2px solid var(--navy)}
+.pv{font-size:12px;font-weight:600;color:var(--azul);letter-spacing:0;text-transform:none}
+#filtros .pie{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px;color:#666}
+#filtros button{background:none;border:1px solid var(--azul);color:var(--azul);border-radius:5px;padding:6px 12px;font:600 12px Inter,sans-serif;cursor:pointer}
+#filtros button:hover{background:var(--azul);color:#fff}
+/* Favoritos y alertas */
+article{position:relative}
+.fav{position:absolute;top:8px;right:8px;z-index:3;border:0;border-radius:50%;width:34px;height:34px;background:#ffffffe6;color:var(--azul);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(27,42,74,.25)}
+.fav[aria-pressed=true]{background:var(--azul);color:#fff}
+#filtros .toggle input{position:absolute;opacity:0;pointer-events:none}
+#filtros .toggle span{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border:1px solid var(--azul);border-radius:5px;color:var(--azul);font:600 12px Inter,sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}
+#filtros .toggle input:checked+span{background:var(--azul);color:#fff}
+#filtros .toggle input:focus-visible+span{outline:2px solid var(--navy)}
+#alerta{width:min(420px,94vw);padding:22px}
+#alerta h2{font-size:17px;color:var(--navy);margin-bottom:6px}
+#alerta p{font-size:13px;color:#555;margin:8px 0}
+#alerta ul{font-size:13px;color:var(--navy);margin:6px 0 12px 18px}
+#alerta input{width:100%;font:14px Inter,sans-serif;border:1px solid #cfd8e8;border-radius:5px;padding:8px 10px}
+#alerta .botones{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#alerta button{border-radius:5px;padding:8px 14px;font:600 12px Inter,sans-serif;cursor:pointer;border:1px solid var(--azul);background:none;color:var(--azul)}
+#alerta button.ok{background:var(--azul);color:#fff}
+#alerta .msg{font-weight:600;color:var(--azul)}
+.vacio{grid-column:1/-1;text-align:center;color:var(--gris);padding:30px;background:rgba(255,255,255,.85);border-radius:8px}
 </style>
 </head>
 <body>
-<header>Habitaciones en París</header>
+<div id="fondo"></div>
+<header><small>Anuncios</small><h1>Habitaciones en París</h1></header>
+<div id="filtros"><form id="f" onsubmit="return false">
+  <label>Tipo<select name="tipo"><option value="">Todos</option></select></label>
+  <label>Departamento<select name="depto"><option value="">Todos</option>
+    <option value="75">75 - Paris</option><option value="92">92 - Hauts-de-Seine</option>
+    <option value="93">93 - Seine-Saint-Denis</option><option value="94">94 - Val-de-Marne</option></select></label>
+  <label>Comuna<input name="barrio" list="dl-comunas" placeholder="Número o nombre" autocomplete="off"></label>
+  <datalist id="dl-comunas"></datalist>
+  <div class="grupo"><span>Estadía</span>
+    <div class="fila">
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="estadia" value="" checked><span>Todas</span></label>
+        <label><input type="radio" name="estadia" value="temporal"><span>Temporal</span></label>
+        <label><input type="radio" name="estadia" value="indefinida"><span>Indefinida</span></label>
+      </div>
+      <span id="fechas" class="fila" hidden>
+        <input type="date" name="desde" aria-label="Desde">→<input type="date" name="hasta" aria-label="Hasta">
+      </span>
+    </div>
+  </div>
+  <label>Nacionalidad<select name="nac"><option value="">Todas</option></select></label>
+  <div class="grupo"><span>Precio (€/mes)</span>
+    <div class="rango" id="rango"><div class="histo" id="histo"></div><input type="range" name="pmin" min="0" max="3000" step="50" value="0" aria-label="Precio mínimo"><input type="range" name="pmax" min="0" max="3000" step="50" value="3000" aria-label="Precio máximo"></div>
+    <output id="pv" class="pv"></output>
+  </div>
+  <label class="toggle"><input type="checkbox" name="solofav"><span>♥ Favoritos <b id="nfav">0</b></span></label>
+  <div class="pie"><span id="cuenta"></span><button type="button" id="crear-alerta">🔔 Crear alerta</button><button type="reset">Limpiar</button></div>
+</form></div>
 <main id="lista">Cargando…</main>
 <dialog id="d"><button id="x">✕</button><div id="det"></div></dialog>
+<dialog id="alerta"><form method="dialog" id="fa">
+  <h2>🔔 Avisame de anuncios nuevos</h2>
+  <p>Te mando un mail cada vez que se publique un anuncio que cumpla estos filtros:</p>
+  <ul id="resumen"></ul>
+  <input type="email" name="email" placeholder="tu@mail.com" required autocomplete="email">
+  <p class="msg" id="amsg"></p>
+  <div class="botones"><button value="cancel" formnovalidate>Cancelar</button><button class="ok" value="ok">Crear alerta</button></div>
+</form></dialog>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="comunas.js"></script>
 <script>
+// Mapa del barrio (MapTiler "basic"). Keys en https://cloud.maptiler.com/account/keys/
+const MAPTILER_KEY = 'CIgbZPd6b1Zjbez058Ql';
 const API = 'https://script.google.com/macros/s/AKfycbzY19YgTM5dMwaSdOpHz2ZCXWiRhNCofiOEeQvMWyo1mQHFqgnXrBRGPxVt66zhs_ds/exec';
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const code = (v) => (String(v).match(/\((\w+)\)/) || [])[1];
 const barrio = (v) => esc(String(v).replace(/ \(.*/, ''));
-const fotos = (d) => `<div class="marco"><div class="fotos">${(String(d.Fotos || '').match(/[-\w]{25,}/g) || [])
-  .map((id) => `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${id}&sz=w1200" alt="">`).join('')}
-  </div><button class="a">‹</button><button class="s">›</button></div>`;
+const fotos = (d, ancho = 1200) => `<div class="marco"><div class="fotos">${(String(d.Fotos || '').match(/[-\w]{25,}/g) || [])
+  .map((id, i) => `<img ${i ? 'loading="lazy"' : ''} src="https://drive.google.com/thumbnail?id=${id}&sz=w${ancho}" alt="">`).join('')}
+  <div class="slide-mapa" data-c="${esc(code(d.Comuna))}"></div></div><button class="a">‹</button><button class="s">›</button></div>`;
 const ficha = (d) => `<div class="big"><span>${esc(d.Tipo)}</span><b>${esc(d['Precio (€/mes)'])} €</b></div>
-  <div>${barrio(d.Comuna)} · ${esc(d.m2)} m²</div>
+  <div>${esc(etiquetaComuna(d.Comuna))} · ${esc(d.m2)} m²</div>
   <div class="quien"><img src="https://flagcdn.com/w40/${code(d.Nacionalidad)}.png" alt="${barrio(d.Nacionalidad)}">${esc(d.Nombre)}</div>`;
 
+// Favoritos: se guardan en este navegador
+const FAVS = 'favoritos-paris';
+const favs = new Set(JSON.parse(localStorage.getItem(FAVS) || '[]'));
+const idAnuncio = (d) => (String(d.Fotos || '').match(/[-\w]{25,}/) || [])[0] || `${d['Título']}|${d.Desde}`;
+const botonFav = (d) => `<button class="fav" data-id="${esc(idAnuncio(d))}" aria-pressed="${favs.has(idAnuncio(d))}" title="Guardar en favoritos">${favs.has(idAnuncio(d)) ? '♥' : '♡'}</button>`;
+
 document.addEventListener('click', (e) => {
+  const fav = e.target.closest('.fav');
+  if (fav) {
+    e.stopPropagation();
+    const id = fav.dataset.id, on = !favs.has(id);
+    on ? favs.add(id) : favs.delete(id);
+    localStorage.setItem(FAVS, JSON.stringify([...favs]));
+    document.querySelectorAll('.fav').forEach((b) => {
+      if (b.dataset.id !== id) return;
+      b.setAttribute('aria-pressed', on);
+      b.textContent = on ? '♥' : '♡';
+    });
+    filtrar();
+    return;
+  }
   const b = e.target.closest('.marco button');
   if (!b) return;
   e.stopPropagation();
@@ -57,34 +191,191 @@ document.addEventListener('click', (e) => {
   f.scrollBy({left: (b.className === 'a' ? -1 : 1) * f.clientWidth, behavior: 'smooth'});
 }, true);
 
-let mapa;
+// Última diapositiva de cada carrusel: mapa del barrio. Se crea recién cuando se ve.
+const geoCache = {};
+const contorno = (c) => geoCache[c] ??= fetch(`https://geo.api.gouv.fr/communes?code=${c}&format=geojson&geometry=contour${c.startsWith('751') ? '&type=arrondissement-municipal' : ''}`).then((r) => r.json());
+function crearMapa(el) {
+  if (el._mapa) return;
+  const m = el._mapa = L.map(el, {attributionControl: !!el.closest('dialog')}).setView([48.8566, 2.3522], 11);
+  L.tileLayer(`https://api.maptiler.com/maps/basic-v2/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`, {
+    tileSize: 512, zoomOffset: -1,
+    attribution: '© <a href="https://www.maptiler.com/copyright/">MapTiler</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
+  contorno(el.dataset.c).then((geo) => {
+    const capa = L.geoJSON(geo, {style: {color: '#3B82F6', weight: 3, fillOpacity: .2}}).addTo(m);
+    m.invalidateSize();
+    m.fitBounds(capa.getBounds(), {padding: [12, 12]});
+  });
+}
+const visor = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && crearMapa(e.target)), {threshold: .3});
+new MutationObserver(() => document.querySelectorAll('.slide-mapa:not([data-obs])').forEach((el) => {
+  el.dataset.obs = 1;
+  visor.observe(el);
+})).observe(document.body, {childList: true, subtree: true});
+
 async function abrir(d) {
   $('det').innerHTML = `${fotos(d)}<div class="info">${ficha(d)}
+    <p style="margin-top:10px">${botonFav(d).replace('class="fav"', 'class="fav" style="position:static"')} <span style="font-size:12px;color:#666">Guardar en favoritos</span></p>
     <h2>${esc(d['Título'])}</h2><div>Del ${esc(d.Desde)} al ${esc(d.Hasta)}</div>
     <p class="desc">${esc(d['Descripción'])}</p>
-    <a class="tel" href="tel:${esc(d['Teléfono'])}">📞 ${esc(d['Teléfono'])}</a><div id="mapa"></div></div>`;
+    <a class="tel" href="tel:${esc(d['Teléfono'])}">📞 ${esc(d['Teléfono'])}</a></div>`;
   $('d').showModal();
-  mapa?.remove();
-  mapa = L.map('mapa').setView([48.8566, 2.3522], 11);
-  const actual = mapa;
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '© OpenStreetMap'}).addTo(mapa);
-  const c = code(d.Comuna);
-  const geo = await (await fetch(`https://geo.api.gouv.fr/communes?code=${c}&format=geojson&geometry=contour${c.startsWith('751') ? '&type=arrondissement-municipal' : ''}`)).json();
-  if (actual !== mapa) return;
-  const capa = L.geoJSON(geo, {style: {color: '#7a5230', weight: 3, fillOpacity: .25}}).addTo(mapa);
-  mapa.fitBounds(capa.getBounds());
 }
 $('x').onclick = () => $('d').close();
 
-fetch(API).then((r) => r.json()).then((data) => {
-  $('lista').innerHTML = data.length ? '' : 'Todavía no hay publicaciones.';
+// dd/MM/yyyy → yyyy-mm-dd (comparable como texto)
+const iso = (v) => String(v).split('/').reverse().join('-');
+const F = $('f').elements;
+
+function llenar(select, valores) {
+  [...new Set(valores)].sort((a, b) => a.localeCompare(b, 'es', {numeric: true}))
+    .forEach((v) => select.add(new Option(String(v).replace(/ \(.*/, ''), v)));
+}
+
+// Autocompletado de barrios: lista oficial (comunas.js, generado desde comunas.xlsx)
+// Formato "número - nombre": código postal para comunas, número para departamentos
+COMUNAS.forEach((c) => c.et = `${c.cp.split(', ')[0]} - ${c.n}`);
+const etiquetaComuna = (v) => (COMUNAS.find((c) => c.c === code(v)) || {}).et || String(v).replace(/ \(.*/, '');
+function listaComunas() {
+  const dep = F.depto.value;
+  $('dl-comunas').replaceChildren(...COMUNAS.filter((c) => !dep || c.c.startsWith(dep)).map((c) => new Option(c.et)));
+}
+const sinAcentos = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+// Devuelve los códigos INSEE que cumplen departamento + lo escrito (opción exacta, número o parte del nombre)
+function codigosBarrio(txt, dep = F.depto.value) {
+  const t = sinAcentos(txt);
+  if (!t && !dep) return null;
+  const base = COMUNAS.filter((c) => !dep || c.c.startsWith(dep));
+  if (!t) return base.map((c) => c.c);
+  const exacta = base.filter((c) => sinAcentos(c.et) === t || c.cp.split(', ').includes(t) || c.c === t);
+  return (exacta.length ? exacta : base.filter((c) => sinAcentos(c.et).includes(t))).map((c) => c.c);
+}
+
+const DIA = 864e5, SEIS_MESES = 182;
+const dias = (d) => (new Date(iso(d.Hasta)) - new Date(iso(d.Desde))) / DIA;
+
+let anuncios = [];
+function filtrar() {
+  const estadia = F.estadia.value;
+  $('fechas').hidden = estadia !== 'temporal';
+  const desde = F.desde.value, hasta = F.hasta.value;
+  if (desde) F.hasta.min = desde;
+  const barrios = codigosBarrio(F.barrio.value);
+  // las bolitas no se cruzan
+  if (Number(F.pmin.value) > Number(F.pmax.value)) {
+    document.activeElement === F.pmin ? F.pmin.value = F.pmax.value : F.pmax.value = F.pmin.value;
+  }
+  const lo = Number(F.pmin.min) || 0, hi = Number(F.pmin.max) || 0, rango = hi - lo || 1;
+  F.pmin.style.zIndex = F.pmin.value - lo > rango / 2 ? 2 : '';  // si se juntan arriba, que se pueda mover la de mínimo
+  $('rango').style.setProperty('--a', `${(F.pmin.value - lo) / rango * 100}%`);
+  $('rango').style.setProperty('--b', `${(F.pmax.value - lo) / rango * 100}%`);
+  const pmin = Number(F.pmin.value) > lo ? Number(F.pmin.value) : 0;
+  const pmax = Number(F.pmax.value) < hi ? Number(F.pmax.value) : Infinity;
+  $('pv').textContent = `${F.pmin.value} € – ${F.pmax.value}${pmax === Infinity ? '+' : ''} €`;
+  [...$('histo').children].forEach((b) => b.classList.toggle('on', b.dataset.a >= Number(F.pmin.value) && b.dataset.a < Number(F.pmax.value)));
+  const visibles = anuncios.filter(({d}) => {
+    const precio = Number(d['Precio (€/mes)']);
+    if (F.tipo.value && d.Tipo !== F.tipo.value) return false;
+    if (barrios && !barrios.includes(code(d.Comuna))) return false;
+    if (F.nac.value && d.Nacionalidad !== F.nac.value) return false;
+    if (precio < pmin || precio > pmax) return false;
+    if (F.solofav.checked && !favs.has(idAnuncio(d))) return false;
+    if (estadia === 'indefinida') return dias(d) >= SEIS_MESES;
+    if (estadia === 'temporal') {
+      // el anuncio tiene que cubrir toda la estadía elegida
+      if (desde && !(iso(d.Desde) <= desde && iso(d.Hasta) >= desde)) return false;
+      if (hasta && !(iso(d.Hasta) >= hasta && iso(d.Desde) <= hasta)) return false;
+      if (!desde && !hasta) return dias(d) < SEIS_MESES;
+    }
+    return true;
+  });
+  anuncios.forEach(({a}) => a.hidden = true);
+  visibles.forEach(({a}) => a.hidden = false);
+  $('cuenta').textContent = `${visibles.length} de ${anuncios.length}`;
+  $('nfav').textContent = anuncios.filter(({d}) => favs.has(idAnuncio(d))).length;
+  $('vacio').hidden = visibles.length > 0;
+}
+
+// Alertas: se guardan en la planilla (hoja "alertas") y el Apps Script manda un mail
+// cuando entra un anuncio nuevo que cumple los filtros.
+function filtrosActuales() {
+  const estadia = F.estadia.value;
+  return {
+    tipo: F.tipo.value, depto: F.depto.selectedOptions[0].value ? F.depto.selectedOptions[0].text : '',
+    barrio: F.barrio.value.trim(), barrios: codigosBarrio(F.barrio.value),
+    estadia, desde: estadia === 'temporal' ? F.desde.value : '', hasta: estadia === 'temporal' ? F.hasta.value : '',
+    nac: F.nac.value,
+    pmin: Number(F.pmin.value) > Number(F.pmin.min) ? Number(F.pmin.value) : 0,
+    pmax: Number(F.pmax.value) < Number(F.pmax.max) ? Number(F.pmax.value) : 0,
+  };
+}
+function resumenFiltros(f) {
+  const r = [];
+  if (f.tipo) r.push(`Tipo: ${f.tipo}`);
+  if (f.depto) r.push(`Departamento: ${f.depto}`);
+  if (f.barrio) r.push(`Comuna: ${f.barrio}`);
+  if (f.estadia === 'indefinida') r.push('Estadía indefinida (6 meses o más)');
+  if (f.estadia === 'temporal') r.push(`Estadía temporal${f.desde ? ` del ${f.desde.split('-').reverse().join('/')}` : ''}${f.hasta ? ` al ${f.hasta.split('-').reverse().join('/')}` : ''}`);
+  if (f.nac) r.push(`Nacionalidad: ${f.nac.replace(/ \(.*/, '')}`);
+  if (f.pmin || f.pmax) r.push(`Precio: ${f.pmin || 0} – ${f.pmax || '∞'} €`);
+  return r.length ? r : ['Cualquier anuncio nuevo'];
+}
+let alertaPendiente;
+$('crear-alerta').onclick = () => {
+  alertaPendiente = filtrosActuales();
+  $('resumen').innerHTML = resumenFiltros(alertaPendiente).map((t) => `<li>${esc(t)}</li>`).join('');
+  $('amsg').textContent = '';
+  $('fa').email.value = localStorage.getItem('alerta-email') || '';
+  $('alerta').showModal();
+};
+$('alerta').addEventListener('close', async () => {
+  if ($('alerta').returnValue !== 'ok') return;
+  const email = $('fa').email.value.trim();
+  localStorage.setItem('alerta-email', email);
+  try {
+    // no-cors: Apps Script no devuelve CORS en POST; la respuesta no se puede leer pero el dato llega
+    await fetch(API, {method: 'POST', mode: 'no-cors', body: JSON.stringify({accion: 'alerta', email, filtros: alertaPendiente})});
+    $('cuenta').textContent = `🔔 Alerta creada para ${email}`;
+  } catch {
+    $('cuenta').textContent = '⚠ No se pudo crear la alerta';
+  }
+});
+
+function mostrar(data) {
+  anuncios = [];
+  if (!data.length) return $('lista').innerHTML = '<p class="vacio">Todavía no hay publicaciones.</p>';
+  $('lista').innerHTML = '<p class="vacio" id="vacio" hidden>No hay anuncios con estos filtros.</p>';
   data.forEach((d) => {
     const a = document.createElement('article');
-    a.innerHTML = `${fotos(d)}<div class="info">${ficha(d)}</div>`;
-    a.onclick = () => abrir(d);
+    a.innerHTML = `${botonFav(d)}${fotos(d, 600)}<div class="info">${ficha(d)}</div>`;
+    // en la diapositiva del mapa el mouse navega el mapa; el anuncio se abre desde la foto o los datos
+    a.onclick = (e) => e.target.closest('.slide-mapa') || abrir(d);
     $('lista').append(a);
+    anuncios.push({d, a});
   });
-}).catch(() => $('lista').textContent = 'No se pudieron cargar las publicaciones.');
+  [[F.tipo, 'Tipo'], [F.nac, 'Nacionalidad']].forEach(([s, k]) => {
+    const v = s.value; s.length = 1; llenar(s, data.map((d) => d[k])); s.value = v;
+  });
+  // histograma: 30 barras de 100 € entre 0 y 3000 (lo de más va a la última)
+  const BARRAS = 30, cuentas = Array(BARRAS).fill(0);
+  data.forEach((d) => cuentas[Math.min(BARRAS - 1, Math.floor(Number(d['Precio (€/mes)']) / 100))]++);
+  const tope = Math.max(...cuentas, 1);
+  $('histo').innerHTML = cuentas.map((n, i) =>
+    `<i data-a="${i * 100}" style="height:${n / tope * 100}%" title="${i * 100}–${i * 100 + 100} €: ${n}"></i>`).join('');
+  filtrar();
+}
+$('f').oninput = (e) => { if (e.target === F.depto) listaComunas(); filtrar(); };
+listaComunas();
+$('f').onreset = () => setTimeout(() => { listaComunas(); filtrar(); });
+
+// Muestra al instante lo último que se vio y actualiza cuando responde Google (tarda 2-4 s)
+const CACHE = 'habitaciones-paris';
+const guardado = localStorage.getItem(CACHE);
+if (guardado) mostrar(JSON.parse(guardado));
+fetch(API).then((r) => r.text()).then((txt) => {
+  if (txt === guardado) return;
+  localStorage.setItem(CACHE, txt);
+  mostrar(JSON.parse(txt));
+}).catch(() => { if (!guardado) $('lista').textContent = 'No se pudieron cargar las publicaciones.'; });
 </script>
 </body>
 </html>
