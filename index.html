@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Habitaciones en París</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--crema:#f5ecdc;--marron:#7a5230;--negro:#161210}
+*{box-sizing:border-box;margin:0}
+body{background:var(--crema);color:var(--negro);font:15px/1.5 system-ui,sans-serif}
+header{background:var(--negro);color:var(--crema);padding:28px 20px;text-align:center;font:30px Georgia,serif}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:22px;max-width:1100px;margin:auto;padding:22px}
+article{background:#fffaf0;border:1px solid #d9c8ab;border-radius:14px;overflow:hidden;cursor:pointer}
+.fotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;aspect-ratio:4/3;background:#d9c8ab;scrollbar-width:none}
+.fotos img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
+.marco{position:relative}
+.marco button{position:absolute;top:50%;translate:0 -50%;border:0;border-radius:50%;width:32px;height:32px;background:#161210aa;color:var(--crema);font-size:20px;cursor:pointer}
+.marco .a{left:8px}.marco .s{right:8px}
+.info{padding:14px 16px}
+.big{display:flex;justify-content:space-between;font:bold 24px Georgia,serif}
+.big b{color:var(--marron)}
+.quien{display:flex;align-items:center;gap:8px;margin-top:8px}
+.quien img{width:24px;border-radius:3px}
+dialog{border:0;border-radius:14px;padding:0;width:min(640px,94vw);max-height:92vh;margin:auto;background:#fffaf0}
+dialog::backdrop{background:#161210cc}
+#x{position:absolute;right:10px;top:10px;z-index:1000}
+#x,.tel{background:var(--marron);color:var(--crema);border:0;border-radius:8px;padding:8px 14px;cursor:pointer;text-decoration:none}
+.desc{white-space:pre-line;margin:12px 0}
+#mapa{height:260px;margin-top:14px;border-radius:10px}
+</style>
+</head>
+<body>
+<header>Habitaciones en París</header>
+<main id="lista">Cargando…</main>
+<dialog id="d"><button id="x">✕</button><div id="det"></div></dialog>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbzY19YgTM5dMwaSdOpHz2ZCXWiRhNCofiOEeQvMWyo1mQHFqgnXrBRGPxVt66zhs_ds/exec';
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const code = (v) => (String(v).match(/\((\w+)\)/) || [])[1];
+const barrio = (v) => esc(String(v).replace(/ \(.*/, ''));
+const fotos = (d) => `<div class="marco"><div class="fotos">${(String(d.Fotos || '').match(/[-\w]{25,}/g) || [])
+  .map((id) => `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${id}&sz=w1200" alt="">`).join('')}
+  </div><button class="a">‹</button><button class="s">›</button></div>`;
+const ficha = (d) => `<div class="big"><span>${esc(d.Tipo)}</span><b>${esc(d['Precio (€/mes)'])} €</b></div>
+  <div>${barrio(d.Comuna)} · ${esc(d.m2)} m²</div>
+  <div class="quien"><img src="https://flagcdn.com/w40/${code(d.Nacionalidad)}.png" alt="${barrio(d.Nacionalidad)}">${esc(d.Nombre)}</div>`;
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.marco button');
+  if (!b) return;
+  e.stopPropagation();
+  const f = b.parentNode.firstElementChild;
+  f.scrollBy({left: (b.className === 'a' ? -1 : 1) * f.clientWidth, behavior: 'smooth'});
+}, true);
+
+let mapa;
+async function abrir(d) {
+  $('det').innerHTML = `${fotos(d)}<div class="info">${ficha(d)}
+    <h2>${esc(d['Título'])}</h2><div>Del ${esc(d.Desde)} al ${esc(d.Hasta)}</div>
+    <p class="desc">${esc(d['Descripción'])}</p>
+    <a class="tel" href="tel:${esc(d['Teléfono'])}">📞 ${esc(d['Teléfono'])}</a><div id="mapa"></div></div>`;
+  $('d').showModal();
+  mapa?.remove();
+  mapa = L.map('mapa').setView([48.8566, 2.3522], 11);
+  const actual = mapa;
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '© OpenStreetMap'}).addTo(mapa);
+  const c = code(d.Comuna);
+  const geo = await (await fetch(`https://geo.api.gouv.fr/communes?code=${c}&format=geojson&geometry=contour${c.startsWith('751') ? '&type=arrondissement-municipal' : ''}`)).json();
+  if (actual !== mapa) return;
+  const capa = L.geoJSON(geo, {style: {color: '#7a5230', weight: 3, fillOpacity: .25}}).addTo(mapa);
+  mapa.fitBounds(capa.getBounds());
+}
+$('x').onclick = () => $('d').close();
+
+fetch(API).then((r) => r.json()).then((data) => {
+  $('lista').innerHTML = data.length ? '' : 'Todavía no hay publicaciones.';
+  data.forEach((d) => {
+    const a = document.createElement('article');
+    a.innerHTML = `${fotos(d)}<div class="info">${ficha(d)}</div>`;
+    a.onclick = () => abrir(d);
+    $('lista').append(a);
+  });
+}).catch(() => $('lista').textContent = 'No se pudieron cargar las publicaciones.');
+</script>
+</body>
+</html>
